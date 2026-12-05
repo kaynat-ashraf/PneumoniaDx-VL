@@ -2,6 +2,10 @@ from pathlib import Path
 import re
 import pandas as pd
 
+# Yahan apni values asani se badlein:
+VISION_PROB = 0.5
+TEXT_WEIGHT = 0.6
+
 CSV_PATH = Path("data/balanced_pneumonia_sample.csv")
 TEXT_COLS = ["section_impression", "section_findings", "report", "section_narrative"]
 LABEL_COLS = ["Label", "label", "pneumonia", "Pneumonia"]
@@ -30,7 +34,11 @@ def predict_pneumonia_rule(text: str) -> int:
     return 1 if (mentioned and not negated) else 0
 
 
-def fuse_scores(rule_pred: int, vision_prob: float = 0.5, text_weight: float = 0.6) -> int:
+def fuse_scores(
+    rule_pred: int,
+    vision_prob: float = VISION_PROB,
+    text_weight: float = TEXT_WEIGHT,
+) -> int:
     vision_weight = 1.0 - text_weight
     score = (text_weight * float(rule_pred)) + (vision_weight * float(vision_prob))
     return 1 if score >= 0.5 else 0
@@ -73,9 +81,13 @@ def main():
     y_true = [1 if float(v) >= 0.5 else 0 for v in df[label_col]]
     texts = [v if pd.notna(v) else "" for v in df[text_col]]
     rule_preds = [predict_pneumonia_rule(t) for t in texts]
-    fused_preds = [fuse_scores(r, vision_prob=0.5, text_weight=0.6) for r in rule_preds]
+    fused_preds = [
+        fuse_scores(r, vision_prob=VISION_PROB, text_weight=TEXT_WEIGHT)
+        for r in rule_preds
+    ]
 
     print("Fused rows:", len(df))
+    print(f"Using VISION_PROB={VISION_PROB}, TEXT_WEIGHT={TEXT_WEIGHT}")
     print("Fused baseline metrics:", compute_metrics(y_true, fused_preds))
 
 
